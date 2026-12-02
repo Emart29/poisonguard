@@ -15,8 +15,8 @@ interface IERC20 {
 contract SafeSend is AbstractCallback {
     address public immutable owner;
 
-    /// One storage slot per flag: the relayer forwards only ~50k gas to a callback, so `flag()`
-    /// must stay under one cold SSTORE. The origin transaction lives in the `Flagged` event.
+    /// One storage slot per flag keeps the callback cheap: the destination pays for it.
+    /// The origin transaction lives in the `Flagged` event.
     struct Flag {
         address lookalikeOf;
         uint8 reason; // 1 lookalike sender, 2 zero-value spoof, 3 payment to a lookalike

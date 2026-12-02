@@ -88,8 +88,7 @@ contract PoisonGuardTest is Test {
         (bool ok, bytes memory err) = address(vault).call(p);
         uint256 used = before - gasleft();
         assertTrue(ok, string(err));
-        // Reactive's relayer forwarded only ~51k gas to the callback on Sepolia.
-        assertLt(used, 45_000, "flag() must fit in the gas the relayer forwards");
+        assertLt(used, 45_000, "flag() should stay a single storage write");
     }
 
     // ---- tests ----

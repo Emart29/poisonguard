@@ -16,7 +16,7 @@ contract PoisonGuardReactive is AbstractReactive {
         0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef;
     // ContactAdded(address indexed contact), emitted by SafeSend when the owner adds a contact by hand
     uint256 internal constant CONTACT_ADDED_TOPIC_0 = uint256(keccak256("ContactAdded(address)"));
-    uint64 internal constant CALLBACK_GAS_LIMIT = 300_000;
+    uint64 internal constant CALLBACK_GAS_LIMIT = 1_000_000;
     uint256 public constant MAX_CONTACTS = 64;
 
     enum Reason { None, LookalikeSender, ZeroValueSpoof, LookalikePayment }

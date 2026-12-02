@@ -16,7 +16,7 @@ source deployments/sepolia-lasna.env
 ORIGIN_RPC="${ORIGIN_RPC:-https://ethereum-sepolia-rpc.publicnode.com}"
 REACTIVE_RPC="${REACTIVE_RPC:-https://lasna-rpc.rnk.dev/}"
 ATTACKER=$(cast wallet address "$ATTACKER_KEY")
-tx() { cast send --json "$@" | sed -n 's/.*"transactionHash":"\(0x[0-9a-f]*\)".*/\1/p'; }
+tx() { sleep "${SETTLE_SECONDS:-15}"; cast send --json "$@" | sed -n 's/.*"transactionHash":"\(0x[0-9a-f]*\)".*/\1/p'; }
 
 echo "friend   $FRIEND"
 echo "attacker $ATTACKER"

@@ -19,6 +19,8 @@ SUFFIX_CHARS="${SUFFIX_CHARS:-4}"
 OUT=deployments/sepolia-lasna.env
 
 created() { sed -n 's/^Deployed to: //p'; }
+# Public RPCs are load-balanced; give the next node time to see the last nonce.
+settle() { sleep "${SETTLE_SECONDS:-15}"; }
 
 echo "1/4 PoisonGuardReactive on Lasna"
 GUARD=$(forge create --broadcast --rpc-url "$REACTIVE_RPC" --private-key "$OWNER_KEY" \
@@ -30,6 +32,7 @@ TOKEN=$(forge create --broadcast --rpc-url "$ORIGIN_RPC" --private-key "$OWNER_K
   src/TestUSD.sol:TestUSD | created)
 echo "    $TOKEN"
 
+settle
 echo "3/4 SafeSend vault on Sepolia"
 VAULT=$(forge create --broadcast --rpc-url "$ORIGIN_RPC" --private-key "$OWNER_KEY" \
   --value "$VAULT_FUNDING" src/SafeSend.sol:SafeSend --constructor-args "$CALLBACK_PROXY" "$GUARD" | created)
@@ -38,6 +41,7 @@ echo "    $VAULT"
 echo "4/4 configure the guard to watch the vault"
 cast send --rpc-url "$REACTIVE_RPC" --private-key "$OWNER_KEY" "$GUARD" \
   "configure(uint256,address,address,uint8,uint8)" "$ORIGIN_CHAIN_ID" "$VAULT" "$VAULT" "$PREFIX_CHARS" "$SUFFIX_CHARS" >/dev/null
+settle
 cast send --rpc-url "$ORIGIN_RPC" --private-key "$OWNER_KEY" "$TOKEN" "mint(address,uint256)" "$VAULT" 1000000000 >/dev/null
 
 mkdir -p deployments
