@@ -84,8 +84,12 @@ contract PoisonGuardTest is Test {
         address g = address(guard);
         assembly { mstore(add(p, 36), g) }
         vm.prank(address(proxy));
+        uint256 before = gasleft();
         (bool ok, bytes memory err) = address(vault).call(p);
+        uint256 used = before - gasleft();
         assertTrue(ok, string(err));
+        // Reactive's relayer forwarded only ~51k gas to the callback on Sepolia.
+        assertLt(used, 45_000, "flag() must fit in the gas the relayer forwards");
     }
 
     // ---- tests ----
@@ -110,7 +114,7 @@ contract PoisonGuardTest is Test {
         assertEq(net.cbCount(), 1);
         _deliver(0);
         assertTrue(vault.isFlagged(attacker));
-        (address of_, uint8 reason,,) = vault.flags(attacker);
+        (address of_, uint8 reason,) = vault.flags(attacker);
         assertEq(of_, friend);
         assertEq(reason, 1);
         vm.expectRevert(abi.encodeWithSelector(SafeSend.PoisonedAddress.selector, attacker, friend));
@@ -126,7 +130,7 @@ contract PoisonGuardTest is Test {
         _react(_transferLog(address(vault), attacker, 0));
         assertTrue(guard.flagged(attacker));
         _deliver(0);
-        (, uint8 reason,,) = vault.flags(attacker);
+        (, uint8 reason,) = vault.flags(attacker);
         assertEq(reason, 2);
     }
 

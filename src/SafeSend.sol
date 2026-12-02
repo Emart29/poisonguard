@@ -15,15 +15,15 @@ interface IERC20 {
 contract SafeSend is AbstractCallback {
     address public immutable owner;
 
+    /// One storage slot per flag: the relayer forwards only ~50k gas to a callback, so `flag()`
+    /// must stay under one cold SSTORE. The origin transaction lives in the `Flagged` event.
     struct Flag {
         address lookalikeOf;
         uint8 reason; // 1 lookalike sender, 2 zero-value spoof, 3 payment to a lookalike
         uint64 flaggedAt;
-        bytes32 originTx;
     }
 
     mapping(address => Flag) public flags;
-    address[] public flaggedList;
 
     event ContactAdded(address indexed contact);
     event Flagged(address indexed suspect, address indexed lookalikeOf, uint8 reason, bytes32 originTx);
@@ -68,17 +68,12 @@ contract SafeSend is AbstractCallback {
         onlyServiceProvider
         onlyCallbackSender(reactive_)
     {
-        if (flags[suspect].reason == 0) flaggedList.push(suspect);
-        flags[suspect] = Flag(lookalikeOf, reason, uint64(block.timestamp), originTx);
+        flags[suspect] = Flag(lookalikeOf, reason, uint64(block.timestamp));
         emit Flagged(suspect, lookalikeOf, reason, originTx);
     }
 
     function isFlagged(address a) external view returns (bool) {
         return flags[a].reason != 0;
-    }
-
-    function flaggedCount() external view returns (uint256) {
-        return flaggedList.length;
     }
 
     /// @notice Settles outstanding callback fees from this contract's balance.
